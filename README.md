@@ -1,26 +1,92 @@
-# SwarmArena 无人机集群对抗仿真平台
+# SwarmArena
 
-本项目基于 Swarm-Rescue，提供二维无人机集群物理仿真环境，可用于开发和测试自主导航、传感器融合、环境建图、多机通信、任务分配以及目标投放与搬运算法。
+**多无人机自主协同算法与二维对抗仿真实验平台。**
 
-仿真引擎使用 Python、Pymunk 和 Arcade，支持带惯性的运动、碰撞检测、带噪声的传感器、局部通信、动态目标及传感器失效区域。各无人机在每个仿真步读取观测、交换消息并输出控制指令。
+SwarmArena 是以 Team627 红方自主算法为核心的多无人机集群仿真实验项目。项目研究多架无人机如何在未知障碍环境、带噪声的传感器观测、GPS 失效和局部通信中断条件下，独立感知、共享地图、协同探索并完成仿真投放任务。每架无人机运行同一套控制器，通过自身编号、局部观测与接收到的消息建立独立决策状态。
 
-## 1. 系统主要功能
+项目包含两部分相互连接的技术体系。原创红方算法主体位于 [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/)，共包含 44 个 Python 源码文件；仿真平台基于 Swarm-Rescue，提供物理与感知仿真、场景工具、运行配置、可视化与结果分析，使集群算法能够在可复现的环境中开发及验证。默认投放任务加载 `RedDrone` 控制器。
 
-| 功能 | 说明 |
+## 1. 核心算法实现
+
+| 模块 | 实现特点 |
 |---|---|
-| 场景加载 | 从 Python 地图类加载墙体、起始位置、处置中心和干扰区域 |
-| 集群控制 | 为每架无人机配置独立控制器，并进行局部信息交换 |
-| 环境探索与目标投放 | `place` 模式，探索环境、投放目标并输出位置与栅格地图 |
-| 目标搜索与搬运 | `rescue` 模式，加载目标布局，搜索、抓取并搬运至处置中心 |
-| 场景编辑 | 可视化绘制地图、布置目标，并导入、导出 JSON |
-| 仿真监控 | 实时显示无人机、墙体、传感器射线、定位信息及通信 |
-| 批量运行和回放 | YAML 场景配置、无头运行、状态录制、视频与统计分析 |
+| 多传感器定位 | 联合估计二维位姿与 GPS、罗盘的相关噪声偏差，融合里程计和 Lidar 墙体、扫描约束，应对绝对定位失效 |
+| 图优化 SLAM | 局部位姿图、稀疏绝对观测、扫描匹配、单机与跨机约束，配合历史变形检查和独立扫描验证 |
+| 双地图建图 | 导航使用粗粒度概率栅格，建图输出独立维护像素级墙体置信度；图优化通过扫描回放一致更新两类地图 |
+| 多机地图融合 | 地图证据保留来源、版本与坐标代次，使用压缩快照、增量图块交换、去重和断链后的重传机制 |
+| 协同探索 | 8 机区域责任划分、基于预测观测收益和可达路径代价的前沿目标选择，抑制重复探索与频繁目标切换 |
+| 自主导航 | D* Lite 增量路径修复、JPS-X 搜索、窄通道路径细化、Lidar 局部运动约束与碰撞保护 |
+| 分布式任务执行 | 依据观测地图、库存和时间预算生成仿真任务，交换任务状态，验证动作结果并动态调整执行路径 |
+| 集群收敛与地图输出 | 完成状态逐跳传播，按地图覆盖与完整性选举输出节点，支持地图后处理和时间约束下的结束流程 |
 
-默认 `place` 控制器使用 Team627 的 `RedDrone`，实现多机建图与协同投放。其源码位于 `src/swarm_rescue/solutions/red/`，原有基础示例控制器仍可单独配置使用。
+详细原理、算法公式、调用关系和 44 个模块职责见 **[红方自主算法架构与实现](doc/06-红方自主算法架构与实现.md)**。
 
-## 2. 快速启动（Windows PowerShell）
+## 2. 总体架构
 
-在项目根目录执行以下命令，创建独立环境并安装项目依赖。
+```mermaid
+flowchart TD
+    SIM[二维物理仿真环境] --> SENSOR[传感器观测快照]
+    SENSOR --> EKF[偏差增强 EKF 与 Lidar 定位]
+    EKF --> SLAM[局部图优化 SLAM]
+    SLAM --> NAV[导航概率栅格]
+    SLAM --> WALL[高分辨率墙体证据]
+    NAV <--> COMM[多机消息与地图融合]
+    WALL <--> COMM
+    NAV --> EXP[探索目标选择]
+    NAV --> MISSION[分布式任务管理]
+    WALL --> MISSION
+    COMM --> EXP
+    COMM --> MISSION
+    EXP --> PATH[D* Lite / JPS-X 路径规划]
+    MISSION --> PATH
+    PATH --> CTRL[局部跟踪与碰撞保护]
+    CTRL --> ACT[仿真运动与投放指令]
+    ACT --> SIM
+    MISSION --> FIN[完成共识与输出选举]
+    COMM --> FIN
+    WALL --> FIN
+    FIN --> OUT[布局 JSON / 全分辨率栅格地图 / 回放]
+```
+
+红方控制器入口为 [`RedDrone`](src/swarm_rescue/solutions/red/drone.py)。启动器解析场景配置并创建无人机实例，`control()` 每步完成观测更新、通信与任务协调、导航控制及结果确认，`define_message_for_all()` 负责向通信范围内的无人机广播状态。
+
+## 3. 仿真平台
+
+平台以 Pymunk 计算二维运动和碰撞，使用 Arcade 管理图形和传感器射线计算。无人机控制器通过 `DroneAbstract` 取得观测、收发消息并输出动作，平台统一推进物理状态以及记录运行过程。
+
+| 平台能力 | 实现模块及功能 |
+|---|---|
+| 场景管理 | `launcher.py` 与 YAML 配置加载地图、任务模式、无人机数量、特殊区域及运行上限 |
+| 物理与感知 | `simulation/drone/`、`ray_sensors/` 模拟带惯性的运动、噪声传感器、局部通信与设备失效 |
+| 地图与目标编辑 | `maps/`、`map_data/`、`tools/` 支持手写地图类、PNG／JSON 转换、图形化编辑和目标布局导入导出 |
+| 图形运行与批量实验 | `GuiSR` 支持实时查看无人机及射线，也支持无头执行和多轮场景 |
+| 任务模式 | `place` 用于红方环境探索和仿真目标投放；`rescue` 提供目标搜索与搬运实验能力 |
+| 实验记录与评估 | `simulation/reporting/` 保存状态 `.npz`、布局 JSON、栅格地图、分析图与运行统计，支持回放 |
+
+平台模块与扩展接口详见 [系统架构与开发测试](doc/developers/05-系统架构与开发测试.md)。自定义环境的方法见 [地图开发指南](doc/developers/04-地图开发指南.md)。
+
+## 4. 仿真验证
+
+以下结果来自集成到当前仓库后的单轮实际仿真运行，场景为 `Map10t3`，启用了无 GPS 区与无通信区，并使用限制真值访问的运行选项。控制器根据传感器、公开场景参数及通信数据自主决策。
+
+| 指标 | 单轮实测 |
+|---|---:|
+| 无人机数量 | 8 |
+| 仿真投放任务完成数量 | **16/16** |
+| 墙体建图得分 | **97.7%** |
+| 轨迹探索率 | **98.3%** |
+| 仿真覆盖指标 | 72.0% |
+| 无人机损失 | 0/8 |
+| 实际仿真步数 | 2182 |
+| 实际运行用时 | 138 s |
+
+![Map10t3 的真实地图、SwarmArena 输出地图与逐像素评估视图](doc/assets/map10t3-mapping-result.png)
+
+图中从左到右依次为仿真器真实墙体、SwarmArena 的融合建图输出和逐像素评估结果。绿色区域为成功覆盖的真实墙面，蓝灰、红色区域分别反映漏检和超出允许位置误差的部分。本次输出的地图指标为 0.9769。实验指标受地图、传感器噪声、初始朝向和计算环境影响。
+
+## 5. 快速运行红方算法
+
+进入项目根目录，执行以下 PowerShell 命令建立 Python 环境（推荐 Python 3.10 或 3.11，并使用 OpenGL 4.4+）。
 
 ```powershell
 python -m venv .venv
@@ -28,61 +94,72 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e '.[dev]'
 ```
 
-启动内置的探索与投放场景。
+运行默认红方场景。
 
 ```powershell
-.\.venv\Scripts\python.exe -m swarm_rescue.launcher -c config/competition_place_eval_plan.yml
+.\.venv\Scripts\python.exe -m swarm_rescue.launcher -c config/competition_place_eval_plan.yml --competition
 ```
 
-启动目标搬运场景并在窗口中交互添加目标。
+可通过 `L`、`S`、`P`、`C` 在仿真窗口中查看激光雷达、语义感知、GPS 与通信信息。需要无头运行时追加 `--headless`。回合结束后可在 `results_swarm_rescue/` 查看目标布局、栅格地图、对比图和 `.npz` 回放。
+
+| 默认场景 | 参数 |
+|---|---|
+| 地图 | `Map10t3`，1800 × 1200 px |
+| 无人机与模拟任务库存 | 8 架，每机 2 个 |
+| 感知 | Lidar 360° / 181 射线 / 200 px；语义传感器 360° / 35 射线 / 100 px |
+| 通信与设备失效 | 150 px 通信半径，启用无 GPS 与无通信区域 |
+| 运行限制 | 每轮 5400 仿真步或 180 s，配置默认运行两轮 |
+
+平台还可通过地图编辑器创建实验环境，并使用搬运模式加载已有目标布局。
 
 ```powershell
+.\.venv\Scripts\python.exe -m swarm_rescue.tools.map_wall_editor
 .\.venv\Scripts\python.exe -m swarm_rescue.launcher -c config/competition_rescue_eval_plan.yml --manual-bomb-edit
 ```
 
-左键添加目标、右键移除目标，按 `Enter` 确认编辑。若窗口处于暂停状态，点击 Play/Pause 按钮开始运行。默认配置启用状态录制，输出一般保存在 `results_swarm_rescue/`。
-
-完整环境要求、Windows 与 Linux 安装方法见 [INSTALL.md](INSTALL.md)。
-
-## 3. 操作与开发文档
-
-| 文档 | 内容 |
-|---|---|
-| [01 仿真运行与场景配置](doc/01-仿真运行与场景配置.md) | 启动参数、界面操作、YAML 场景、目标布局及批量运行 |
-| [02 无人机控制与接口](doc/02-无人机控制与接口.md) | 控制器结构、传感器 API、执行器、消息与建图 |
-| [03 仿真结果与回放](doc/03-仿真结果与回放.md) | 状态录制、视频、运行统计及结果可视化 |
-| [04 地图开发指南](doc/developers/04-地图开发指南.md) | 地图编辑器、图片转地图、地图类及地图注册 |
-| [05 系统架构与开发测试](doc/developers/05-系统架构与开发测试.md) | 模块职责、扩展入口、开发调试与测试 |
-
-## 4. 目录结构
+## 6. 源码组织
 
 ```text
-swarm-arena/
-├── config/                 # YAML 仿真场景与输出配置
-├── doc/                    # 操作及开发文档
-├── examples/               # 传感器、控制、建图等独立示例
-├── map_data/               # 地图源 JSON 与 PNG 图片
-├── src/swarm_rescue/
-│   ├── launcher.py         # 场景加载与仿真调度入口
-│   ├── entry_point.py      # 控制器入口加载
-│   ├── solutions/          # 无人机控制器与任务算法
-│   ├── maps/               # 地图类及墙体定义
-│   ├── simulation/         # 物理仿真、设备、GUI 与结果处理
-│   ├── tools/              # 地图、目标编辑及数据工具
-│   └── resources/          # 仿真图形资源
-├── tests/                  # 自动化测试
-├── INSTALL.md
-└── pyproject.toml           # Python 项目及依赖配置
+src/swarm_rescue/solutions/
+├── my_drone_eval.py          # 模式入口，place 加载 RedDrone
+└── red/
+    ├── drone.py              # 单机控制循环与红方任务状态调度
+    ├── sensing.py            # 不可变传感器快照
+    ├── blue_reference_core.py # 复用的通用定位、导航与控制基础
+    ├── lidar_localization.py  # Lidar 辅助定位
+    ├── graph_slam.py          # 图优化前后端接口
+    ├── pose_graph.py          # SE(2) 位姿图与鲁棒求解
+    ├── slam_mapping.py        # 扫描存档、地图重建与提交
+    ├── slam_navigation.py     # 来源独立的导航地图
+    ├── mapping.py             # 概率栅格与像素级证据
+    ├── red_mapping_grid.py    # 高分辨率映射接口
+    ├── fusion.py              # 分布式图块融合
+    ├── exploration_value.py   # 信息收益与前沿评价
+    ├── dstar_lite.py          # 增量路径规划
+    ├── jps_x.py               # 保守剪枝跳点搜索
+    ├── local_motion.py        # 局部通道跟踪与运动约束
+    ├── communication.py       # 通信状态恢复与同步
+    ├── local_deployment.py    # 分布式仿真任务生成
+    ├── global_placement.py    # 模拟场景任务规划器
+    ├── mission.py             # 执行控制与库存确认
+    ├── finishing.py           # 集群完成状态汇总
+    └── submission.py          # 输出选举与地图后处理
 ```
 
-## 5. 基本开发流程
+其余算法模块配合上述核心，在 [算法实现文档](doc/06-红方自主算法架构与实现.md) 中有完整索引。`simulation/`、`maps/`、`tools/` 提供可复用的实验环境、地图构建和数据分析能力。
 
-1. 建立 Python 环境，确认 OpenGL 与 GUI 可以正常运行。
-2. 配置已有场景或使用地图编辑器创建新场景。
-3. 在 `solutions/` 中实现控制器，并通过 `my_drone_eval.py` 注册。
-4. 在 GUI 中观察运动、传感器、干扰区域和任务行为。
-5. 使用无头运行、状态录制与回放开展重复实验，分析结果并调整算法。
+## 7. 文档
 
-仿真集成入口是 `python -m swarm_rescue.launcher`。所有后续命令均默认从仓库根目录执行。更多文档见 [doc/README.md](doc/README.md)。
+| 内容 | 文档 |
+|---|---|
+| **红方算法技术说明** | [06 红方自主算法架构与实现](doc/06-红方自主算法架构与实现.md) |
+| 环境安装 | [INSTALL.md](INSTALL.md) |
+| 场景运行与配置 | [01 仿真运行与场景配置](doc/01-仿真运行与场景配置.md) |
+| 无人机控制与传感器 | [02 无人机控制与接口](doc/02-无人机控制与接口.md) |
+| 结果与回放 | [03 仿真结果与回放](doc/03-仿真结果与回放.md) |
+| 地图开发 | [04 地图开发指南](doc/developers/04-地图开发指南.md) |
+| 仿真引擎开发 | [05 系统架构与开发测试](doc/developers/05-系统架构与开发测试.md) |
 
-基础仿真引擎源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)，项目许可见 [LICENSE](LICENSE)。
+## 8. 项目基础
+
+红方算法由 Team627 开发，原始通用自主控制组件在 `blue_reference_core.py` 中复用，并在其上实现红方专用的地图、协作和仿真任务机制。物理仿真基础源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)。项目许可见 [LICENSE](LICENSE)。
