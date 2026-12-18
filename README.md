@@ -6,6 +6,8 @@ SwarmArena 是以 Team627 红方自主算法为核心的多无人机集群仿真
 
 项目包含两部分相互连接的技术体系。原创红方算法主体位于 [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/)，共包含 44 个 Python 源码文件；仿真平台基于 Swarm-Rescue，提供物理与感知仿真、场景工具、运行配置、可视化与结果分析，使集群算法能够在可复现的环境中开发及验证。默认投放任务加载 `RedDrone` 控制器。
 
+> **二次开发署名与引用要求**　基于本仓库进行二次开发、复用 Team627 红方算法框架或发布衍生项目时，必须清晰注明原始项目来源，并引用 [SwarmArena 官方仓库](https://github.com/dust-creat/swarm-arena)。引用格式见[二次开发与引用](#9-二次开发与引用)。
+
 ## 1. 核心算法实现
 
 | 模块 | 实现特点 |
@@ -163,3 +165,27 @@ src/swarm_rescue/solutions/
 ## 8. 项目基础
 
 红方算法由 Team627 开发，原始通用自主控制组件在 `blue_reference_core.py` 中复用，并在其上实现红方专用的地图、协作和仿真任务机制。物理仿真基础源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)。项目许可见 [LICENSE](LICENSE)。
+
+## 9. 二次开发与引用
+
+凡基于本仓库开展二次开发、修改或集成 Team627 红方算法、发布衍生软件，均**必须注明 SwarmArena 为原始项目来源，并提供指向本仓库的链接**。在发布的项目 README、技术文档、论文、报告等相应载体中保留清晰可见的来源说明。复用本项目的代码时，同时遵循相关许可，保留原有版权与许可声明及上游项目署名。
+
+推荐采用以下署名格式。
+
+```markdown
+本项目基于 Team627 的 [SwarmArena](https://github.com/dust-creat/swarm-arena)
+多无人机自主协同算法与二维仿真实验平台进行二次开发。
+```
+
+学术论文、技术报告或研究工作可使用以下 BibTeX 引用。
+
+```bibtex
+@software{swarm_arena_team627,
+  author = {{Team627}},
+  title  = {SwarmArena: Multi-UAV Autonomous Coordination and Simulation Platform},
+  year   = {2026},
+  url    = {https://github.com/dust-creat/swarm-arena}
+}
+```
+
+仓库提供标准化的 [CITATION.cff](CITATION.cff)，便于 GitHub 及文献管理工具生成软件引用。原始仓库为 [dust-creat/swarm-arena](https://github.com/dust-creat/swarm-arena)。

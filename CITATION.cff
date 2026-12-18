@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Derived work and research using the SwarmArena project must acknowledge the original repository and cite this software."
+type: software
+title: "SwarmArena: Multi-UAV Autonomous Coordination and Simulation Platform"
+authors:
+  - name: "Team627"
+repository-code: "https://github.com/dust-creat/swarm-arena"
+url: "https://github.com/dust-creat/swarm-arena"
+license: MIT
