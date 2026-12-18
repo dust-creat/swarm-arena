@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Submission-only fine wall evidence using the blue PoseEKF pose.
 
 This layer never participates in navigation.  It preserves the old red mapper's

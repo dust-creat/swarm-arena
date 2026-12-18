@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Progress measured from estimated poses and executable local-map routes."""
 from collections import Counter, deque
 import math

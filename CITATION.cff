@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Derived work and research using the SwarmArena project must acknowledge the original repository and cite this software."
+message: "Copies or substantial portions of the SwarmArena red-side algorithm must preserve the Team627 copyright notice, including the source repository URL, and the MIT permission notice. Please cite this software in derived projects and research publications."
 type: software
 title: "SwarmArena: Multi-UAV Autonomous Coordination and Simulation Platform"
 authors:

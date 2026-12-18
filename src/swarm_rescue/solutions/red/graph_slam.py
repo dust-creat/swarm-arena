@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Sensor-only 2-D graph SLAM, isolated odometry and atomic map revisions.
 
 The EKF is a frontend/initial-guess provider, never a second graph observation.

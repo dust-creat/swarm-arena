@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Detached anchor-local scan submaps and transactional dual-map replay."""
 from dataclasses import dataclass
 

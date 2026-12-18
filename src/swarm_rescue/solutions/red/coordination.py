@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Single red-team coordination protocol for plan, finish and submission state.
 
 The protocol deliberately separates *communication state* from motion.  It

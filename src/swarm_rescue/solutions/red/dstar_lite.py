@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Persistent D* Lite on the ordinary empty-drone navigation graph.
 
 Cells, masks and costs are caller supplied. No simulator state is accessed.

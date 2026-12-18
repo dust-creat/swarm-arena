@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+# SPDX-License-Identifier: MIT
+# See LICENSE for the complete copyright and permission notices.
+
 """Subcell clearance route refinement; no narrow-task or cardinal-motion mode.
 
 The regular JPS-X grid is intentionally left as the fast global search. When
