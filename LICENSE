@@ -1,7 +1,8 @@
 MIT License
 
 Copyright (c) 2021 Emmanuel Battesti
-Copyright (c) 2026 Team627 (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+Copyright (c) 2021 Michael Garcia Ortiz (simple-playgrounds)
+Copyright (c) 2026 TeamMystery (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,17 +21,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-This project incorporates material from the following third-party software:
-- simple-playgrounds, Copyright (c) 2021 Michael Garcia Ortiz, licensed under the MIT License.
-
----
-SwarmArena red-side algorithm attribution
-
-The Team627 copyright notice above includes the original SwarmArena
-repository URL. Under the MIT notice-retention condition above, every
-copy or substantial portion of the Team627 red-side algorithm contributions,
-including modified versions containing such portions, must reproduce the
-complete Team627 copyright notice (including the repository URL) and the
-MIT permission notice.

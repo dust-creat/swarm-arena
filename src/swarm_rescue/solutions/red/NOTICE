@@ -1,0 +1,21 @@
+SwarmArena attribution and third-party notices
+
+Copyright (c) 2026 TeamMystery (dust-creat), SwarmArena red-side algorithm contributions, https://github.com/dust-creat/swarm-arena
+
+The TeamMystery copyright notice in LICENSE includes the original SwarmArena
+repository URL. Under the MIT notice-retention condition, every copy or
+substantial portion of the TeamMystery red-side algorithm contributions, including
+modified versions containing such portions, must reproduce the complete
+TeamMystery copyright notice (including the repository URL) and the MIT permission
+notice.
+
+For projects and research based on SwarmArena, cite the original repository
+using the attribution and citation formats in README.md and CITATION.cff.
+
+Upstream
+
+Swarm-Rescue, Copyright (c) 2021 Emmanuel Battesti, MIT License.
+https://github.com/emmanuel-battesti/swarm-rescue
+
+This project incorporates material from the following third-party software:
+- simple-playgrounds, Copyright (c) 2021 Michael Garcia Ortiz, licensed under the MIT License.

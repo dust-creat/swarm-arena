@@ -2,11 +2,11 @@
 
 **多无人机自主协同算法与二维对抗仿真实验平台。**
 
-SwarmArena 是以 Team627 红方自主算法为核心的多无人机集群仿真实验项目。项目研究多架无人机如何在未知障碍环境、带噪声的传感器观测、GPS 失效和局部通信中断条件下，独立感知、共享地图、协同探索并完成仿真投放任务。每架无人机运行同一套控制器，通过自身编号、局部观测与接收到的消息建立独立决策状态。
+SwarmArena 是以 TeamMystery 红方自主算法为核心的多无人机集群仿真实验项目。项目研究多架无人机如何在未知障碍环境、带噪声的传感器观测、GPS 失效和局部通信中断条件下，独立感知、共享地图、协同探索并完成仿真投放任务。每架无人机运行同一套控制器，通过自身编号、局部观测与接收到的消息建立独立决策状态。
 
 项目包含两部分相互连接的技术体系。原创红方算法主体位于 [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/)，共包含 44 个 Python 源码文件；仿真平台基于 Swarm-Rescue，提供物理与感知仿真、场景工具、运行配置、可视化与结果分析，使集群算法能够在可复现的环境中开发及验证。默认投放任务加载 `RedDrone` 控制器。
 
-> **MIT 开源许可与二次开发署名要求**　复制、修改或再分发 Team627 红方算法的副本或实质性部分时，必须保留 [LICENSE](LICENSE) 中完整的 Team627（dust-creat）版权声明（含 [SwarmArena 原始仓库](https://github.com/dust-creat/swarm-arena) 链接）和 MIT 许可声明。发布衍生项目需注明原始项目来源。署名及引用格式见[二次开发与引用](#9-二次开发与引用)。
+> **MIT 开源许可与二次开发署名要求**　复制、修改或再分发 TeamMystery 红方算法的副本或实质性部分时，必须保留 [LICENSE](LICENSE) 中完整的 TeamMystery（dust-creat）版权声明（含 [SwarmArena 原始仓库](https://github.com/dust-creat/swarm-arena) 链接）和 MIT 许可声明。发布衍生项目需注明原始项目来源。署名及引用格式见[二次开发与引用](#9-二次开发与引用)。
 
 ## 1. 核心算法实现
 
@@ -164,26 +164,26 @@ src/swarm_rescue/solutions/
 
 ## 8. 项目基础
 
-红方算法由 Team627 开发，原始通用自主控制组件在 `blue_reference_core.py` 中复用，并在其上实现红方专用的地图、协作和仿真任务机制。物理仿真基础源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)。项目许可见 [LICENSE](LICENSE)。
+红方算法由 TeamMystery 开发，原始通用自主控制组件在 `blue_reference_core.py` 中复用，并在其上实现红方专用的地图、协作和仿真任务机制。物理仿真基础源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)。项目许可见 [LICENSE](LICENSE)。
 
 ## 9. 二次开发与引用
 
-SwarmArena 采用 [MIT 开源许可](LICENSE)。该许可的通知保留条件适用于软件的所有副本或实质性部分，包括包含相关代码的修改版本。基于 Team627 红方算法开展二次开发、集成或再分发时，**必须完整保留 Team627（dust-creat）的版权声明、版权声明中的原始 GitHub 仓库链接，以及 MIT 许可声明**。
+SwarmArena 采用 [MIT 开源许可](LICENSE)。该许可的通知保留条件适用于软件的所有副本或实质性部分，包括包含相关代码的修改版本。基于 TeamMystery 红方算法开展二次开发、集成或再分发时，**必须完整保留 TeamMystery（dust-creat）的版权声明、版权声明中的原始 GitHub 仓库链接，以及 MIT 许可声明**。
 
-红方算法目录内同时提供独立的 [LICENSE](src/swarm_rescue/solutions/red/LICENSE)，各源码文件均标注 SPDX 许可证与版权来源。分发含红方代码的项目时，应随代码保留这些许可及版权信息，亦须保留适用的上游版权和许可声明。发布的衍生项目请在 README 或相关技术文档中清晰注明来源；用于论文和研究报告时请使用本仓库提供的引用格式。
+项目在 [NOTICE](NOTICE) 中进一步说明署名要求，红方算法目录内同时提供独立的 [LICENSE](src/swarm_rescue/solutions/red/LICENSE) 和 [NOTICE](src/swarm_rescue/solutions/red/NOTICE)，各源码文件均标注 SPDX 许可证与版权来源。分发含红方代码的项目时，应随代码保留这些许可及版权信息，亦须保留适用的上游版权和许可声明。发布的衍生项目请在 README 或相关技术文档中清晰注明来源；用于论文和研究报告时请使用本仓库提供的引用格式。
 
 推荐采用以下署名格式。
 
 ```markdown
-本项目基于 Team627 的 [SwarmArena](https://github.com/dust-creat/swarm-arena)
+本项目基于 TeamMystery 的 [SwarmArena](https://github.com/dust-creat/swarm-arena)
 多无人机自主协同算法与二维仿真实验平台进行二次开发。
 ```
 
 学术论文、技术报告或研究工作可使用以下 BibTeX 引用。
 
 ```bibtex
-@software{swarm_arena_team627,
-  author = {{Team627}},
+@software{swarm_arena_teammystery,
+  author = {{TeamMystery}},
   title  = {SwarmArena: Multi-UAV Autonomous Coordination and Simulation Platform},
   year   = {2026},
   url    = {https://github.com/dust-creat/swarm-arena}

@@ -9,10 +9,10 @@ description = "Set up a team of drones to dispose bombs at disposal centers in d
 readme = "README.md"
 authors = [
     { name = "Emmanuel Battesti", email = "emmanuel.battesti@ensta.fr" },
-    { name = "Team627 (dust-creat)" }
+    { name = "TeamMystery (dust-creat)" }
 ]
 maintainers = [
-    { name = "Team627 (dust-creat)" }
+    { name = "TeamMystery (dust-creat)" }
 ]
 license = {file = "LICENSE"}
 requires-python = ">=3.8"
@@ -72,7 +72,7 @@ other_solution = [
     "solutions/*.yml",
     "simulation/ray_sensors/shaders/*.glsl"
 ]
-"swarm_rescue.solutions.red" = ["LICENSE"]
+"swarm_rescue.solutions.red" = ["LICENSE", "NOTICE"]
 
 [project.urls]
 Homepage = "https://github.com/dust-creat/swarm-arena"

@@ -1,9 +1,9 @@
 cff-version: 1.2.0
-message: "Copies or substantial portions of the SwarmArena red-side algorithm must preserve the Team627 copyright notice, including the source repository URL, and the MIT permission notice. Please cite this software in derived projects and research publications."
+message: "Copies or substantial portions of the SwarmArena red-side algorithm must preserve the TeamMystery copyright notice, including the source repository URL, and the MIT permission notice. Please cite this software in derived projects and research publications."
 type: software
 title: "SwarmArena: Multi-UAV Autonomous Coordination and Simulation Platform"
 authors:
-  - name: "Team627"
+  - name: "TeamMystery"
 repository-code: "https://github.com/dust-creat/swarm-arena"
 url: "https://github.com/dust-creat/swarm-arena"
 license: MIT
