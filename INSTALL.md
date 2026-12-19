@@ -1,5 +1,7 @@
 # SwarmArena 仿真平台安装与环境配置
 
+**中文** | [English](INSTALL.en.md)
+
 ## 1. 环境要求
 
 | 项目 | 建议配置 |
