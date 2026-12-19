@@ -383,19 +383,87 @@ The algorithm uses simulation steps and wall-clock time to manage the transition
 
 `ObservedClock` in [planning_schedule.py](../src/swarm_rescue/solutions/red/planning_schedule.py) estimates simulation progress from actual runtime samples. `SchedulePolicy` provides plan viability checks and time-budget management. Retry frequency also adapts to the computation time of the preceding planning attempt. These settings describe computational and task-scheduling conditions of the simulation experiment.
 
-### 10.2 Simulated Candidate Task Generation and Evaluation
+### 10.2 Principles and Implementation of Joint Evaluation
 
-`GlobalBombMissionPlanner` in [global_placement.py](../src/swarm_rescue/solutions/red/global_placement.py) is the core of virtual task evaluation and plan generation. Inputs include fused wall confidence, the navigation grid, public scenario parameters, confirmed task positions, current plans, inventories, and estimated drone poses.
+`GlobalBombMissionPlanner` in [global_placement.py](../src/swarm_rescue/solutions/red/global_placement.py) integrates map observations, virtual wall coverage evaluation, and blue-side carrying simulation reference evaluation within the same plan-generation module. During planning, the two evaluation types use the same observed environment and task records. Separate feasibility and execution-management modules handle inventory, map traversability, and task state.
 
-| Evaluation and constraint | Role in the simulation | Module |
+#### 10.2.1 Principles of the Two Evaluation Branches
+
+The design uses multi-criteria joint evaluation. The virtual coverage branch describes simulated coverage contributions within the observed environment, while the carrying reference branch describes reachability and task constraints in the simulated navigation scenario. Because they use different units, the planner organizes dimensionless evaluation data using scenario reference quantities and task budgets for a common evaluation interface.
+
+| Evaluation branch | Data basis | Meaning |
 |---|---|---|
-| Map observation evidence | Converts observed walls into map information used for simulation evaluation and handles non-wall semantic evidence | `ThickWallInference`, `OccupancyMapper` |
-| Virtual coverage evaluation | Estimates candidate task contributions to the simulation coverage metric and avoids repeated counting of completed tasks | `GlobalBombMissionPlanner` |
-| Carrying-mode reference evaluation | Builds a carrying-mode reachability reference from map observations for joint simulation evaluation | `BlueAccessModel` |
-| Feasibility constraints | Filters candidates in non-traversable areas and candidates conflicting with confirmed tasks | `walkable()`, `PlacementLedger` |
-| Inventory and route constraints | Manages primary task counts and reserve candidates and organizes the execution order | `build_plan()`, `fleet_assignment.py` |
+| Map observations and coverage | Wall support corrected by SLAM and fused across drones | Virtual coverage contributions and confidence information for observed walls |
+| Blue-side carrying simulation reference | Observed navigation grid and public simulated disposal-center information | Reference reachability states and environmental constraints in simulated carrying mode |
+| Feasibility checks | Navigation grid, task records, inventory, and current pose estimate | Whether a plan has the information and conditions required for normal execution |
 
-These evaluation quantities derive from the virtual scenario defined by the simulator. During planning, the controller uses only actually available sensor information, fused maps, and received messages. Wall mapping quality and virtual task coverage are independent experimental metrics recorded and analyzed by the platform.
+The two branches share map evidence obtained from sensors. `OccupancyMapper` and `RedSubmissionMap` provide wall evidence, while `SlamNavigationGrid` provides the navigation representation. Semantic observations distinguish non-wall categories, and map fusion preserves evidence sources, versions, and coordinate epochs. The resulting evaluation is an estimate under the current observation state, with final results verified against simulator records.
+
+`ThickWallInference` provides an observed-map geometric representation for the wall branch. `BlueAccessModel` provides grid-based environmental states for the carrying reference branch. For virtual coverage, the platform uses set coverage, counting each pixel only once in the union. For carrying reference evaluation, the platform records simulated navigation states and actual completed carrying-task results separately. Both evaluations use simulation pixel coordinates and platform-defined object models.
+
+#### 10.2.2 Module Relationships and Data Flow
+
+```mermaid
+flowchart TB
+    subgraph OBS[Observation layer]
+        S[SensorFrame] --> L[Localization and SLAM]
+        L --> W[OccupancyMapper / RedSubmissionMap]
+        L --> N[SlamNavigationGrid]
+        W <--> F[MapFusion]
+        N <--> F
+    end
+    subgraph EVAL[Controller-side simulation evaluation]
+        W --> T[ThickWallInference]
+        N --> T
+        N --> A[BlueAccessModel]
+        T --> G[GlobalBombMissionPlanner]
+        A --> G
+        M[MissionPlanBook / PlacementLedger] --> G
+        G --> P[Plan management and diagnostics]
+        P --> M
+    end
+    subgraph RUN[Execution and simulator evaluation]
+        P --> R[Navigation and MissionManager]
+        R --> H[Simulation state and task records]
+        H --> J[PlaceScoreManager]
+        Q[Simulator ground-truth map] --> J
+        J --> O[Coverage and map analysis / component metrics]
+        B[Independent carrying simulation results] --> J
+    end
+```
+
+| Module | Main responsibility and data relationships |
+|---|---|
+| [mapping.py](../src/swarm_rescue/solutions/red/mapping.py), [fusion.py](../src/swarm_rescue/solutions/red/fusion.py) | Organize multi-drone observations into traceable wall evidence used as map input for planning evaluation |
+| [slam_navigation.py](../src/swarm_rescue/solutions/red/slam_navigation.py) | Provides source-independent navigation grids and fused results for navigation and evaluation components |
+| [thickwall.py](../src/swarm_rescue/solutions/red/thickwall.py) | Processes wall-geometry observations in simulation maps and provides a map representation for coverage evaluation |
+| [blue_access.py](../src/swarm_rescue/solutions/red/blue_access.py) | Constructs a blue-side carrying-scenario reference model from observed grids |
+| [global_placement.py](../src/swarm_rescue/solutions/red/global_placement.py) | Manages both evaluations, virtual task plans, inventory, and plan diagnostic statistics |
+| [local_deployment.py](../src/swarm_rescue/solutions/red/local_deployment.py), [planning_schedule.py](../src/swarm_rescue/solutions/red/planning_schedule.py) | Manage simulation planning timing, feasibility checks, and local plan commitment |
+| [mission.py](../src/swarm_rescue/solutions/red/mission.py), [placement_ledger.py](../src/swarm_rescue/solutions/red/placement_ledger.py) | Confirm tasks from actual inventory feedback and maintain completed-task records |
+| [place_score_manager.py](../src/swarm_rescue/simulation/reporting/place_score_manager.py), [bombs_io.py](../src/swarm_rescue/simulation/reporting/bombs_io.py) | Read actual simulation results, calculate component metrics, and generate corresponding analysis images |
+
+In the diagram, the simulator's ground-truth map and independent carrying results enter only the platform's result evaluation layer. During execution, the red-side algorithm builds its own map and task states from sensor observations. This allows differences between controller estimates and the final evaluation to be observed within the same experiment.
+
+#### 10.2.3 Reading Simulation Evaluation Results
+
+At the end of a `place` simulation round, the launcher passes the actual retained virtual target layout, submitted map, ground-truth wall grid, and runtime to `PlaceScoreManager.compute_phase1_score()`. The platform records these metrics separately.
+
+| Output field | Experimental meaning |
+|---|---|
+| `score_map`, `map_breakdown` | Quality of the submitted map relative to ground truth and its error components |
+| `score_wall`, `wall_breakdown` | Coverage evaluation of the completed virtual layout in the current simulated scenario and its components |
+| `bomb_breakdown.placement_completion` | Completion ratio of retained targets to the scenario's expected inventory |
+| `score_bomb`, `bomb_breakdown` | Evaluation results and records from independent reference carrying simulations |
+| `score_time`, `time_breakdown` | Task runtime and the platform's time evaluation |
+| `score_exploration_trajectory` | Trajectory exploration extent for supplementary analysis |
+| `score_status` | Evaluation status, distinguishing `partial` and `final` |
+
+Raw virtual wall coverage and the platform's normalized coverage score are different quantities, with corresponding information displayed in the analysis image legend. Internal blue-side carrying reference estimates and evaluation results obtained from independent reference carrying runs should likewise be read separately. A local red-side simulation normally returns `score_status=partial` in the first phase, with `bomb_breakdown.pending=true` and `score_bomb` holding a placeholder while reference data are pending. The platform provides `compute_bomb_score()` and `merge_final_score()` to process existing independent reference run results and form the final evaluation.
+
+After an experiment, the `[red-local-plan]` plan-check logs, actual layout JSON, `*_exploration_diff.png`, `*_wall_destruction.png`, and state recording files provide a record of map observations, plan commitment, action confirmation, and simulator evaluation. See [Simulation Results and Replay](03-results-and-replay.en.md) for output formats and replay operation.
+
+For example, the single `Map10t3` run recorded in Section 12 completed 16/16 virtual tasks, with a 97.7% wall mapping score, a 98.3% trajectory exploration rate, and a 72.0% simulation coverage metric. These are distinct metrics from the same run. The record does not provide an independent reference carrying component result.
 
 ### 10.3 Individual Plans and Multi-Drone Coordination
 

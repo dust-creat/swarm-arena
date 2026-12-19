@@ -28,6 +28,8 @@ See **[Red-Side Autonomous Algorithm Architecture and Implementation](doc/06-red
 
 The default `Map10t3` scenario uses eight independently planning drones, each with an initial inventory of two virtual deployment targets. The red-side controller generates plans from simulation timing and actual observations, integrating wall coverage evaluation, carrying-mode reference evaluation, primary and reserve candidates, and execution confirmation. See [Distributed Simulated Deployment Strategy and Task Execution](doc/06-red-side-algorithm-architecture.en.md#10-distributed-simulated-deployment-strategy-and-task-execution) for the full configuration, plan data format, and coordination mechanisms.
 
+The **joint evaluation mechanism** integrates wall observations, navigation grids, and blue-side carrying simulation reference information. The platform separately records mapping, virtual coverage, task completion, reference carrying, and time metrics. See [Principles and Implementation of Joint Evaluation](doc/06-red-side-algorithm-architecture.en.md#102-principles-and-implementation-of-joint-evaluation) for the principles, module data flow, and simulation component metrics.
+
 ## 2. Overall Architecture
 
 ```mermaid
