@@ -20,10 +20,13 @@ The project consists of two interconnected technical systems. The original red-s
 | Multi-robot map fusion | Source, version, and coordinate epoch tracking with compressed snapshots, incremental tile exchange, deduplication, and retransmission after communication outages |
 | Cooperative exploration | Eight-drone regional responsibility assignment and frontier selection based on predicted observation gain and reachable path cost, reducing duplicated exploration and frequent goal changes |
 | Autonomous navigation | D* Lite incremental path repair, JPS-X search, narrow-passage path refinement, LiDAR-based local motion constraints, and collision protection |
-| Distributed task execution | Simulation task generation based on observed maps, inventory, and time budgets, with task state exchange, action confirmation, and dynamic path adjustment |
+| **Distributed simulated deployment strategy** | Independent per-drone planning, joint evaluation of fused maps and virtual scenarios, primary and reserve candidates, inventory constraints, and multi-drone state synchronization |
+| Closed-loop task execution | Confirms simulated actions from actual inventory feedback, maintains the task ledger, and updates plans according to execution state |
 | Swarm convergence and map output | Multi-hop propagation of completion state, output-node election based on map coverage and completeness, map post-processing, and time-constrained termination |
 
 See **[Red-Side Autonomous Algorithm Architecture and Implementation](doc/06-red-side-algorithm-architecture.en.md)** for detailed principles, mathematical formulations, call relationships, and the responsibilities of all 44 modules.
+
+The default `Map10t3` scenario uses eight independently planning drones, each with an initial inventory of two virtual deployment targets. The red-side controller generates plans from simulation timing and actual observations, integrating wall coverage evaluation, carrying-mode reference evaluation, primary and reserve candidates, and execution confirmation. See [Distributed Simulated Deployment Strategy and Task Execution](doc/06-red-side-algorithm-architecture.en.md#10-distributed-simulated-deployment-strategy-and-task-execution) for the full configuration, plan data format, and coordination mechanisms.
 
 ## 2. Overall Architecture
 
