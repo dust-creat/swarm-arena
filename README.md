@@ -1,112 +1,112 @@
 # SwarmArena
 
-**中文** | [English](README.en.md)
+**English** | [简体中文](README.zh.md)
 
-**多无人机自主协同算法与二维对抗仿真实验平台。**
+**A multi-UAV autonomous cooperation algorithm and 2D adversarial simulation platform.**
 
-SwarmArena 是以 TeamMystery 红方自主算法为核心的多无人机集群仿真实验项目。项目研究多架无人机如何在未知障碍环境、带噪声的传感器观测、GPS 失效和局部通信中断条件下，独立感知、共享地图、协同探索并完成仿真投放任务。每架无人机运行同一套控制器，通过自身编号、局部观测与接收到的消息建立独立决策状态。
+SwarmArena is a multi-UAV simulation and experimentation project built around TeamMystery's red-side autonomous algorithm. It investigates how multiple drones independently perceive their surroundings, share maps, explore cooperatively, and complete simulated deployment tasks in unknown environments with obstacles, noisy measurements, GPS outages, and intermittent local communication. Each drone runs the same controller, maintaining an independent decision-making state based on its identifier, local observations, and received messages.
 
-项目包含两部分相互连接的技术体系。原创红方算法主体位于 [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/)，共包含 44 个 Python 源码文件；仿真平台基于 Swarm-Rescue，提供物理与感知仿真、场景工具、运行配置、可视化与结果分析，使集群算法能够在可复现的环境中开发及验证。默认投放任务加载 `RedDrone` 控制器。
+The project consists of two interconnected technical systems. The original red-side algorithm is located in [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/) and contains 44 Python source files. Built on Swarm-Rescue, the simulation platform provides physics and sensor simulation, scenario tools, runtime configurations, visualization, and result analysis, allowing swarm algorithms to be developed and evaluated in reproducible environments. Deployment tasks load the `RedDrone` controller by default.
 
-## 算法实现目标
+## Algorithm Objectives
 
-红方自主协同算法面向具有时间约束、观测噪声和局部通信限制的二维仿真环境，围绕四项任务目标开展协同决策与实验评价。
+The red-side autonomous coordination algorithm operates in a 2D simulation environment with time constraints, noisy observations, and intermittent local communication. Its collaborative decision-making and experimental evaluation are organized around four objectives.
 
-1. **限时协同探索**。在给定的仿真步数与实际运行时间预算内，通过多无人机协作尽可能完成未知环境的探索任务。
-2. **多干扰环境下的高质量地图重建**。综合利用传感器观测与多机地图融合，在定位误差、测量噪声、设备失效及通信中断等因素影响下，尽可能准确、完整地重建场景墙体与障碍物地图。
-3. **虚拟目标布局的搜索与搬运评价**。将仿真中目标的发现难度与获取难度作为任务布局的评价维度，通过参考搬运模式的实验结果判断虚拟任务表现。
-4. **虚拟任务的障碍物覆盖评价**。基于仿真器定义的覆盖区域，评价布局对计分墙体及墙类障碍物的有效覆盖程度，以整体覆盖率作为任务表现指标。
+1. **Time-bounded cooperative exploration.** Use multi-UAV collaboration to maximize exploration completeness in an unknown environment within the configured simulation-step and wall-clock budgets.
+2. **Robust, high-quality map reconstruction.** Integrate sensor observations and multi-robot map fusion to reconstruct scene walls and obstacles as accurately and completely as possible despite localization errors, measurement noise, device outages, and communication interruptions.
+3. **Virtual target search and retrieval evaluation.** Use target discoverability and retrieval difficulty as evaluation dimensions for simulated layouts, assessing virtual task performance through reference carrying-mode experiments.
+4. **Virtual task obstacle coverage evaluation.** Evaluate effective coverage of scored walls and wall-like obstacles within simulator-defined coverage regions, using overall coverage as a task performance metric.
 
-四项目标在同一仿真任务周期内进行综合评价，红方框架通过自主探索、鲁棒建图、通信协调和分布式任务执行实现各模块协作。
+All four objectives are evaluated within the same simulation task cycle. The red-side framework coordinates its modules through autonomous exploration, robust mapping, communication coordination, and distributed task execution.
 
-> **MIT 开源许可与二次开发署名要求**　复制、修改或再分发 TeamMystery 红方算法的副本或实质性部分时，必须保留 [LICENSE](LICENSE) 中完整的 TeamMystery（dust-creat）版权声明（含 [SwarmArena 原始仓库](https://github.com/dust-creat/swarm-arena) 链接）和 MIT 许可声明。发布衍生项目需注明原始项目来源。署名及引用格式见[二次开发与引用](#9-二次开发与引用)。
+> **MIT open-source license and attribution requirements for derivative work.** When copying, modifying, or redistributing copies or substantial portions of TeamMystery's red-side algorithm, you must retain the complete TeamMystery (dust-creat) copyright notice, including the [original SwarmArena repository](https://github.com/dust-creat/swarm-arena) link, and the MIT permission notice in [LICENSE](LICENSE). Published derivative projects must acknowledge the original source. Attribution and citation formats are provided in [Derivative Work and Citation](#9-derivative-work-and-citation).
 
-## 1. 核心算法实现
+## 1. Core Algorithm Implementation
 
-| 模块 | 实现特点 |
+| Module | Implementation features |
 |---|---|
-| 多传感器定位 | 联合估计二维位姿与 GPS、罗盘的相关噪声偏差，融合里程计和 Lidar 墙体、扫描约束，应对绝对定位失效 |
-| 图优化 SLAM | 局部位姿图、稀疏绝对观测、扫描匹配、单机与跨机约束，配合历史变形检查和独立扫描验证 |
-| 双地图建图 | 导航使用粗粒度概率栅格，建图输出独立维护像素级墙体置信度；图优化通过扫描回放一致更新两类地图 |
-| 多机地图融合 | 地图证据保留来源、版本与坐标代次，使用压缩快照、增量图块交换、去重和断链后的重传机制 |
-| 协同探索 | 8 机区域责任划分、基于预测观测收益和可达路径代价的前沿目标选择，抑制重复探索与频繁目标切换 |
-| 自主导航 | D* Lite 增量路径修复、JPS-X 搜索、窄通道路径细化、Lidar 局部运动约束与碰撞保护 |
-| **分布式仿真投放策略** | 单机独立规划、融合地图与虚拟场景联合评价、主任务及备用候选、库存约束和多机状态同步 |
-| 闭环任务执行 | 基于实际库存反馈确认仿真动作，维护任务账本并按执行状态更新计划 |
-| 集群收敛与地图输出 | 完成状态逐跳传播，按地图覆盖与完整性选举输出节点，支持地图后处理和时间约束下的结束流程 |
+| Multisensor localization | Joint estimation of 2D pose and correlated GPS and compass noise biases, combining odometry with LiDAR wall and scan constraints to handle absolute localization outages |
+| Graph-based SLAM | Local pose graphs, sparse absolute observations, scan matching, intra-robot and cross-robot constraints, historical deformation checks, and independent scan validation |
+| Dual-map mapping | Navigation uses a coarse probabilistic grid, while map output independently maintains pixel-level wall confidence. Graph optimization updates both representations consistently through scan replay |
+| Multi-robot map fusion | Source, version, and coordinate epoch tracking with compressed snapshots, incremental tile exchange, deduplication, and retransmission after communication outages |
+| Cooperative exploration | Eight-drone regional responsibility assignment and frontier selection based on predicted observation gain and reachable path cost, reducing duplicated exploration and frequent goal changes |
+| Autonomous navigation | D* Lite incremental path repair, JPS-X search, narrow-passage path refinement, LiDAR-based local motion constraints, and collision protection |
+| **Distributed simulated deployment strategy** | Independent per-drone planning, joint evaluation of fused maps and virtual scenarios, primary and reserve candidates, inventory constraints, and multi-drone state synchronization |
+| Closed-loop task execution | Confirms simulated actions from actual inventory feedback, maintains the task ledger, and updates plans according to execution state |
+| Swarm convergence and map output | Multi-hop propagation of completion state, output-node election based on map coverage and completeness, map post-processing, and time-constrained termination |
 
-详细原理、算法公式、调用关系和 44 个模块职责见 **[红方自主算法架构与实现](doc/06-红方自主算法架构与实现.md)**。
+See **[Red-Side Autonomous Algorithm Architecture and Implementation](doc/06-red-side-algorithm-architecture.en.md)** for detailed principles, mathematical formulations, call relationships, and the responsibilities of all 44 modules.
 
-默认 `Map10t3` 场景采用 8 机独立规划模式，每机初始库存为 2 个虚拟投放目标。红方控制器根据仿真时序与实际观测生成计划，统一处理墙体覆盖评价、搬运模式参考评价、主任务与备用候选以及执行确认。完整配置、计划数据格式与协同机制见 [分布式仿真投放策略与任务执行](doc/06-红方自主算法架构与实现.md#10-分布式仿真投放策略与任务执行)。
+The default `Map10t3` scenario uses eight independently planning drones, each with an initial inventory of two virtual deployment targets. The red-side controller generates plans from simulation timing and actual observations, integrating wall coverage evaluation, carrying-mode reference evaluation, primary and reserve candidates, and execution confirmation. See [Distributed Simulated Deployment Strategy and Task Execution](doc/06-red-side-algorithm-architecture.en.md#10-distributed-simulated-deployment-strategy-and-task-execution) for the full configuration, plan data format, and coordination mechanisms.
 
-**联合评价机制**融合墙体观测、导航栅格和蓝方搬运仿真参考信息，并由平台分别记录建图、虚拟覆盖、任务完成、参考搬运及时间指标。详细算法原理、模块数据流与仿真分项评价见 [联合评价机制的原理与实现](doc/06-红方自主算法架构与实现.md#102-联合评价机制的原理与实现)。
+The **joint evaluation mechanism** integrates wall observations, navigation grids, and blue-side carrying simulation reference information. The platform separately records mapping, virtual coverage, task completion, reference carrying, and time metrics. See [Principles and Implementation of Joint Evaluation](doc/06-red-side-algorithm-architecture.en.md#102-principles-and-implementation-of-joint-evaluation) for the principles, module data flow, and simulation component metrics.
 
-## 2. 总体架构
+## 2. Overall Architecture
 
 ```mermaid
 flowchart TD
-    SIM[二维物理仿真环境] --> SENSOR[传感器观测快照]
-    SENSOR --> EKF[偏差增强 EKF 与 Lidar 定位]
-    EKF --> SLAM[局部图优化 SLAM]
-    SLAM --> NAV[导航概率栅格]
-    SLAM --> WALL[高分辨率墙体证据]
-    NAV <--> COMM[多机消息与地图融合]
+    SIM[2D physics simulation] --> SENSOR[Sensor observation snapshot]
+    SENSOR --> EKF[Bias-augmented EKF and LiDAR localization]
+    EKF --> SLAM[Local graph-based SLAM]
+    SLAM --> NAV[Probabilistic navigation grid]
+    SLAM --> WALL[High-resolution wall evidence]
+    NAV <--> COMM[Inter-robot messages and map fusion]
     WALL <--> COMM
-    NAV --> EXP[探索目标选择]
-    NAV --> MISSION[分布式任务管理]
+    NAV --> EXP[Exploration goal selection]
+    NAV --> MISSION[Distributed task management]
     WALL --> MISSION
     COMM --> EXP
     COMM --> MISSION
-    EXP --> PATH[D* Lite / JPS-X 路径规划]
+    EXP --> PATH[D* Lite / JPS-X path planning]
     MISSION --> PATH
-    PATH --> CTRL[局部跟踪与碰撞保护]
-    CTRL --> ACT[仿真运动与投放指令]
+    PATH --> CTRL[Local tracking and collision protection]
+    CTRL --> ACT[Simulated motion and deployment commands]
     ACT --> SIM
-    MISSION --> FIN[完成共识与输出选举]
+    MISSION --> FIN[Completion consensus and output election]
     COMM --> FIN
     WALL --> FIN
-    FIN --> OUT[布局 JSON / 全分辨率栅格地图 / 回放]
+    FIN --> OUT[Layout JSON / full-resolution grid map / replay]
 ```
 
-红方控制器入口为 [`RedDrone`](src/swarm_rescue/solutions/red/drone.py)。启动器解析场景配置并创建无人机实例，`control()` 每步完成观测更新、通信与任务协调、导航控制及结果确认，`define_message_for_all()` 负责向通信范围内的无人机广播状态。
+The red-side controller entry point is [`RedDrone`](src/swarm_rescue/solutions/red/drone.py). The launcher parses the scenario configuration and creates drone instances. At every step, `control()` updates observations, coordinates communication and tasks, performs navigation control, and confirms results. `define_message_for_all()` broadcasts state to drones within communication range.
 
-## 3. 仿真平台
+## 3. Simulation Platform
 
-平台以 Pymunk 计算二维运动和碰撞，使用 Arcade 管理图形和传感器射线计算。无人机控制器通过 `DroneAbstract` 取得观测、收发消息并输出动作，平台统一推进物理状态以及记录运行过程。
+The platform uses Pymunk to calculate 2D motion and collisions, and Arcade to manage graphics and sensor ray computation. Drone controllers obtain observations, exchange messages, and issue actions through `DroneAbstract`. The platform advances physics and records the execution process centrally.
 
-| 平台能力 | 实现模块及功能 |
+| Platform capability | Implementation modules and functions |
 |---|---|
-| 场景管理 | `launcher.py` 与 YAML 配置加载地图、任务模式、无人机数量、特殊区域及运行上限 |
-| 物理与感知 | `simulation/drone/`、`ray_sensors/` 模拟带惯性的运动、噪声传感器、局部通信与设备失效 |
-| 地图与目标编辑 | `maps/`、`map_data/`、`tools/` 支持手写地图类、PNG／JSON 转换、图形化编辑和目标布局导入导出 |
-| 图形运行与批量实验 | `GuiSR` 支持实时查看无人机及射线，也支持无头执行和多轮场景 |
-| 任务模式 | `place` 用于红方环境探索和仿真目标投放；`rescue` 提供目标搜索与搬运实验能力 |
-| 实验记录与评估 | `simulation/reporting/` 保存状态 `.npz`、布局 JSON、栅格地图、分析图与运行统计，支持回放 |
+| Scenario management | `launcher.py` and YAML configurations load maps, task modes, fleet size, special zones, and execution limits |
+| Physics and perception | `simulation/drone/` and `ray_sensors/` simulate motion with inertia, noisy sensors, local communication, and device outages |
+| Map and target editing | `maps/`, `map_data/`, and `tools/` support map class development, PNG/JSON conversion, graphical editing, and layout import/export |
+| Graphical execution and batch experiments | `GuiSR` supports real-time visualization of drones and sensor rays, headless execution, and multi-round scenarios |
+| Task modes | `place` supports red-side exploration and simulated target deployment; `rescue` supports target-search and transport experiments |
+| Experiment recording and evaluation | `simulation/reporting/` saves state `.npz` files, layout JSON, grid maps, analysis images, and runtime statistics, with replay support |
 
-平台模块与扩展接口详见 [系统架构与开发测试](doc/developers/05-系统架构与开发测试.md)。自定义环境的方法见 [地图开发指南](doc/developers/04-地图开发指南.md)。
+See [System Architecture and Development Testing](doc/developers/05-system-architecture-and-development.en.md) for platform modules and extension interfaces, and [Map Development Guide](doc/developers/04-map-development.en.md) for custom environments.
 
-## 4. 仿真验证
+## 4. Simulation Validation
 
-以下结果来自集成到当前仓库后的单轮实际仿真运行，场景为 `Map10t3`，启用了无 GPS 区与无通信区，并使用限制真值访问的运行选项。控制器根据传感器、公开场景参数及通信数据自主决策。
+The following results come from one actual simulation run after integration into this repository. The scenario was `Map10t3`, with GPS-denied and communication-denied zones enabled and the option restricting ground-truth access active. The controller made autonomous decisions using sensors, public scenario parameters, and communication data.
 
-| 指标 | 单轮实测 |
+| Metric | Measured result in one run |
 |---|---:|
-| 无人机数量 | 8 |
-| 仿真投放任务完成数量 | **16/16** |
-| 墙体建图得分 | **97.7%** |
-| 轨迹探索率 | **98.3%** |
-| 仿真覆盖指标 | 72.0% |
-| 无人机损失 | 0/8 |
-| 实际仿真步数 | 2182 |
-| 实际运行用时 | 138 s |
+| Number of drones | 8 |
+| Simulated deployment tasks completed | **16/16** |
+| Wall mapping score | **97.7%** |
+| Trajectory exploration rate | **98.3%** |
+| Simulated coverage metric | 72.0% |
+| Drone losses | 0/8 |
+| Simulation steps executed | 2182 |
+| Actual runtime | 138 s |
 
-![Map10t3 的真实地图、SwarmArena 输出地图与逐像素评估视图](doc/assets/map10t3-mapping-result.png)
+![Ground-truth map of Map10t3, SwarmArena's output map, and pixel-level evaluation view](doc/assets/map10t3-mapping-result.png)
 
-图中从左到右依次为仿真器真实墙体、SwarmArena 的融合建图输出和逐像素评估结果。绿色区域为成功覆盖的真实墙面，蓝灰、红色区域分别反映漏检和超出允许位置误差的部分。本次输出的地图指标为 0.9769。实验指标受地图、传感器噪声、初始朝向和计算环境影响。
+From left to right, the figure shows the simulator's ground-truth walls, SwarmArena's fused mapping output, and the pixel-level evaluation. Green indicates successfully covered ground-truth wall surfaces. Blue-gray and red indicate missed detections and errors beyond the permissible positional tolerance, respectively. The mapping metric for this run was 0.9769. Results vary with the map, sensor noise, initial headings, and computing environment.
 
-## 5. 快速运行红方算法
+## 5. Quick Start: Run the Red-Side Algorithm
 
-进入项目根目录，执行以下 PowerShell 命令建立 Python 环境（推荐 Python 3.10 或 3.11，并使用 OpenGL 4.4+）。
+From the project root, execute the following PowerShell commands to set up the Python environment (Python 3.10 or 3.11 and OpenGL 4.4+ are recommended).
 
 ```powershell
 python -m venv .venv
@@ -114,90 +114,90 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e '.[dev]'
 ```
 
-运行默认红方场景。
+Run the default red-side scenario.
 
 ```powershell
 .\.venv\Scripts\python.exe -m swarm_rescue.launcher -c config/competition_place_eval_plan.yml --competition
 ```
 
-可通过 `L`、`S`、`P`、`C` 在仿真窗口中查看激光雷达、语义感知、GPS 与通信信息。需要无头运行时追加 `--headless`。回合结束后可在 `results_swarm_rescue/` 查看目标布局、栅格地图、对比图和 `.npz` 回放。
+Use `L`, `S`, `P`, and `C` in the simulation window to display LiDAR, semantic sensing, GPS, and communication information. Append `--headless` for headless operation. After a round finishes, target layouts, grid maps, comparison images, and `.npz` replay files are available in `results_swarm_rescue/`.
 
-| 默认场景 | 参数 |
+| Default scenario | Parameters |
 |---|---|
-| 地图 | `Map10t3`，1800 × 1200 px |
-| 无人机与模拟任务库存 | 8 架，每机 2 个 |
-| 感知 | Lidar 360° / 181 射线 / 200 px；语义传感器 360° / 35 射线 / 100 px |
-| 通信与设备失效 | 150 px 通信半径，启用无 GPS 与无通信区域 |
-| 运行限制 | 每轮 5400 仿真步或 180 s，配置默认运行两轮 |
+| Map | `Map10t3`, 1800 × 1200 px |
+| Fleet and simulated task inventory | 8 drones, 2 units each |
+| Perception | LiDAR: 360°, 181 rays, 200 px; semantic sensor: 360°, 35 rays, 100 px |
+| Communication and device outages | 150 px communication radius; GPS-denied and communication-denied zones enabled |
+| Execution limits | 5400 simulation steps or 180 s per round; two rounds by default |
 
-平台还可通过地图编辑器创建实验环境，并使用搬运模式加载已有目标布局。
+The platform also supports creating experimental environments with the map editor and loading existing target layouts in transport mode.
 
 ```powershell
 .\.venv\Scripts\python.exe -m swarm_rescue.tools.map_wall_editor
 .\.venv\Scripts\python.exe -m swarm_rescue.launcher -c config/competition_rescue_eval_plan.yml --manual-bomb-edit
 ```
 
-## 6. 源码组织
+## 6. Source Code Organization
 
 ```text
 src/swarm_rescue/solutions/
-├── my_drone_eval.py          # 模式入口，place 加载 RedDrone
+├── my_drone_eval.py          # Mode entry point; place loads RedDrone
 └── red/
-    ├── drone.py              # 单机控制循环与红方任务状态调度
-    ├── sensing.py            # 不可变传感器快照
-    ├── blue_reference_core.py # 复用的通用定位、导航与控制基础
-    ├── lidar_localization.py  # Lidar 辅助定位
-    ├── graph_slam.py          # 图优化前后端接口
-    ├── pose_graph.py          # SE(2) 位姿图与鲁棒求解
-    ├── slam_mapping.py        # 扫描存档、地图重建与提交
-    ├── slam_navigation.py     # 来源独立的导航地图
-    ├── mapping.py             # 概率栅格与像素级证据
-    ├── red_mapping_grid.py    # 高分辨率映射接口
-    ├── fusion.py              # 分布式图块融合
-    ├── exploration_value.py   # 信息收益与前沿评价
-    ├── dstar_lite.py          # 增量路径规划
-    ├── jps_x.py               # 保守剪枝跳点搜索
-    ├── local_motion.py        # 局部通道跟踪与运动约束
-    ├── communication.py       # 通信状态恢复与同步
-    ├── local_deployment.py    # 分布式仿真任务生成
-    ├── global_placement.py    # 模拟场景任务规划器
-    ├── mission.py             # 执行控制与库存确认
-    ├── finishing.py           # 集群完成状态汇总
-    └── submission.py          # 输出选举与地图后处理
+    ├── drone.py              # Per-drone control loop and red-side task scheduling
+    ├── sensing.py            # Immutable sensor snapshots
+    ├── blue_reference_core.py # Reused general localization, navigation, and control foundation
+    ├── lidar_localization.py  # LiDAR-assisted localization
+    ├── graph_slam.py          # Graph-SLAM front-end and back-end interfaces
+    ├── pose_graph.py          # SE(2) pose graph and robust optimization
+    ├── slam_mapping.py        # Scan archiving, map reconstruction, and commit
+    ├── slam_navigation.py     # Source-separated navigation map
+    ├── mapping.py             # Probabilistic grid and pixel-level evidence
+    ├── red_mapping_grid.py    # High-resolution mapping interface
+    ├── fusion.py              # Distributed tile fusion
+    ├── exploration_value.py   # Information gain and frontier evaluation
+    ├── dstar_lite.py          # Incremental path planning
+    ├── jps_x.py               # Jump-point search with conservative pruning
+    ├── local_motion.py        # Local corridor tracking and motion constraints
+    ├── communication.py       # Communication recovery and synchronization
+    ├── local_deployment.py    # Distributed simulated task generation
+    ├── global_placement.py    # Simulated scenario task planner
+    ├── mission.py             # Execution control and inventory confirmation
+    ├── finishing.py           # Swarm completion-state aggregation
+    └── submission.py          # Output election and map post-processing
 ```
 
-其余算法模块配合上述核心，在 [算法实现文档](doc/06-红方自主算法架构与实现.md) 中有完整索引。`simulation/`、`maps/`、`tools/` 提供可复用的实验环境、地图构建和数据分析能力。
+The remaining algorithm modules complement the components above and are fully indexed in the [algorithm implementation document](doc/06-red-side-algorithm-architecture.en.md). `simulation/`, `maps/`, and `tools/` provide reusable experimental environments, map creation, and data analysis capabilities.
 
-## 7. 文档
+## 7. Documentation
 
-| 内容 | 文档 |
+| Topic | Document |
 |---|---|
-| **红方算法技术说明** | [06 红方自主算法架构与实现](doc/06-红方自主算法架构与实现.md) |
-| 环境安装 | [INSTALL.md](INSTALL.md) |
-| 场景运行与配置 | [01 仿真运行与场景配置](doc/01-仿真运行与场景配置.md) |
-| 无人机控制与传感器 | [02 无人机控制与接口](doc/02-无人机控制与接口.md) |
-| 结果与回放 | [03 仿真结果与回放](doc/03-仿真结果与回放.md) |
-| 地图开发 | [04 地图开发指南](doc/developers/04-地图开发指南.md) |
-| 仿真引擎开发 | [05 系统架构与开发测试](doc/developers/05-系统架构与开发测试.md) |
+| **Red-side algorithm technical documentation** | [06 Red-Side Autonomous Algorithm Architecture and Implementation](doc/06-red-side-algorithm-architecture.en.md) |
+| Environment setup | [Installation](INSTALL.en.md) |
+| Scenario execution and configuration | [01 Simulation Operation and Scenario Configuration](doc/01-simulation-operation-and-scenario-configuration.en.md) |
+| Drone control and sensors | [02 Drone Control and Interfaces](doc/02-drone-control-and-interfaces.en.md) |
+| Results and replay | [03 Simulation Results and Replay](doc/03-results-and-replay.en.md) |
+| Map development | [04 Map Development Guide](doc/developers/04-map-development.en.md) |
+| Simulation engine development | [05 System Architecture and Development Testing](doc/developers/05-system-architecture-and-development.en.md) |
 
-## 8. 项目基础
+## 8. Project Foundation
 
-红方算法由 TeamMystery 开发，原始通用自主控制组件在 `blue_reference_core.py` 中复用，并在其上实现红方专用的地图、协作和仿真任务机制。物理仿真基础源自 [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue)。项目许可见 [LICENSE](LICENSE)。
+The red-side algorithm was developed by TeamMystery. It reuses the original general autonomous control components in `blue_reference_core.py` and extends them with red-side-specific mapping, cooperation, and simulated task mechanisms. The physics simulation foundation is derived from [Swarm-Rescue](https://github.com/emmanuel-battesti/swarm-rescue). See [LICENSE](LICENSE) for licensing terms.
 
-## 9. 二次开发与引用
+## 9. Derivative Work and Citation
 
-SwarmArena 采用 [MIT 开源许可](LICENSE)。该许可的通知保留条件适用于软件的所有副本或实质性部分，包括包含相关代码的修改版本。基于 TeamMystery 红方算法开展二次开发、集成或再分发时，**必须完整保留 TeamMystery（dust-creat）的版权声明、版权声明中的原始 GitHub 仓库链接，以及 MIT 许可声明**。
+SwarmArena is released under the [MIT License](LICENSE). Its notice-retention condition applies to all copies or substantial portions of the software, including modified versions containing relevant code. When developing, integrating, or redistributing software based on the TeamMystery red-side algorithm, **you must retain the complete TeamMystery (dust-creat) copyright notice, including the original GitHub repository link, and the MIT permission notice**.
 
-项目在 [NOTICE](NOTICE) 中进一步说明署名要求，红方算法目录内同时提供独立的 [LICENSE](src/swarm_rescue/solutions/red/LICENSE) 和 [NOTICE](src/swarm_rescue/solutions/red/NOTICE)，各源码文件均标注 SPDX 许可证与版权来源。分发含红方代码的项目时，应随代码保留这些许可及版权信息，亦须保留适用的上游版权和许可声明。发布的衍生项目请在 README 或相关技术文档中清晰注明来源；用于论文和研究报告时请使用本仓库提供的引用格式。
+The project's [NOTICE](NOTICE) further explains its attribution requirements. The red-side algorithm directory also includes its own [LICENSE](src/swarm_rescue/solutions/red/LICENSE) and [NOTICE](src/swarm_rescue/solutions/red/NOTICE), and every source file contains SPDX license and copyright information. When distributing projects containing red-side code, retain this license and copyright information with the code, along with applicable upstream copyright and license notices. Please clearly acknowledge the source in the README or relevant technical documentation of published derivative projects, and use the citation format provided by this repository for papers and research reports.
 
-推荐采用以下署名格式。
+The following attribution format is recommended.
 
 ```markdown
-本项目基于 TeamMystery 的 [SwarmArena](https://github.com/dust-creat/swarm-arena)
-多无人机自主协同算法与二维仿真实验平台进行二次开发。
+This project builds upon TeamMystery's [SwarmArena](https://github.com/dust-creat/swarm-arena),
+a multi-UAV autonomous coordination and 2D simulation platform.
 ```
 
-学术论文、技术报告或研究工作可使用以下 BibTeX 引用。
+Academic papers, technical reports, and research can use the following BibTeX citation.
 
 ```bibtex
 @software{swarm_arena_teammystery,
@@ -208,4 +208,4 @@ SwarmArena 采用 [MIT 开源许可](LICENSE)。该许可的通知保留条件�
 }
 ```
 
-仓库提供标准化的 [CITATION.cff](CITATION.cff)，便于 GitHub 及文献管理工具生成软件引用。原始仓库为 [dust-creat/swarm-arena](https://github.com/dust-creat/swarm-arena)。
+The repository provides a standardized [CITATION.cff](CITATION.cff) for generating software citations in GitHub and reference management tools. The original repository is [dust-creat/swarm-arena](https://github.com/dust-creat/swarm-arena).
