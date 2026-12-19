@@ -8,6 +8,17 @@ SwarmArena is a multi-UAV simulation and experimentation project built around Te
 
 The project consists of two interconnected technical systems. The original red-side algorithm is located in [`src/swarm_rescue/solutions/red/`](src/swarm_rescue/solutions/red/) and contains 44 Python source files. Built on Swarm-Rescue, the simulation platform provides physics and sensor simulation, scenario tools, runtime configurations, visualization, and result analysis, allowing swarm algorithms to be developed and evaluated in reproducible environments. Deployment tasks load the `RedDrone` controller by default.
 
+## Algorithm Objectives
+
+The red-side autonomous coordination algorithm operates in a 2D simulation environment with time constraints, noisy observations, and intermittent local communication. Its collaborative decision-making and experimental evaluation are organized around four objectives.
+
+1. **Time-bounded cooperative exploration.** Use multi-UAV collaboration to maximize exploration completeness in an unknown environment within the configured simulation-step and wall-clock budgets.
+2. **Robust, high-quality map reconstruction.** Integrate sensor observations and multi-robot map fusion to reconstruct scene walls and obstacles as accurately and completely as possible despite localization errors, measurement noise, device outages, and communication interruptions.
+3. **Virtual target search and retrieval evaluation.** Use target discoverability and retrieval difficulty as evaluation dimensions for simulated layouts, assessing virtual task performance through reference carrying-mode experiments.
+4. **Virtual task obstacle coverage evaluation.** Evaluate effective coverage of scored walls and wall-like obstacles within simulator-defined coverage regions, using overall coverage as a task performance metric.
+
+All four objectives are evaluated within the same simulation task cycle. The red-side framework coordinates its modules through autonomous exploration, robust mapping, communication coordination, and distributed task execution.
+
 > **MIT open-source license and attribution requirements for derivative work.** When copying, modifying, or redistributing copies or substantial portions of TeamMystery's red-side algorithm, you must retain the complete TeamMystery (dust-creat) copyright notice, including the [original SwarmArena repository](https://github.com/dust-creat/swarm-arena) link, and the MIT permission notice in [LICENSE](LICENSE). Published derivative projects must acknowledge the original source. Attribution and citation formats are provided in [Derivative Work and Citation](#9-derivative-work-and-citation).
 
 ## 1. Core Algorithm Implementation
